@@ -264,21 +264,23 @@ class ReservationServiceTest {
 
     @Test
     void testCreateReservation_DateRangeAvailabilityCheck() {
-        LocalDateTime startDateTime = LocalDateTime.of(2026, 1, 10, 10, 0);
-        int numberOfDays = 3; // 1/10 to 1/13
+        // Use relative dates to ensure they're always in the future
+        LocalDateTime startDateTime = futureDateTime.plusDays(1); // Day 1
+        LocalDateTime middleDay = startDateTime.plusDays(1); // Day 2 (the fully booked day)
+        int numberOfDays = 3; // Day 1 to Day 4
         
         // Mock no overlapping reservations for user
         when(reservationRepository.findOverlappingReservationsByUser(
                 eq(testUser), any(LocalDateTime.class), any(LocalDateTime.class)))
                 .thenReturn(new ArrayList<>());
         
-        // Mock reservations that make 1/11 fully booked (5 reservations for 5 cars)
+        // Mock reservations that make Day 2 fully booked (5 reservations for 5 cars)
         List<Reservation> overlappingReservations = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             User otherUser = new User("user" + i, "password", Role.USER);
-            // All reservations cover 1/11
+            // All reservations cover Day 2 (middleDay)
             Reservation res = new Reservation(CarType.SEDAN, 
-                    LocalDateTime.of(2026, 1, 11, 0, 0), 1, "user" + i, otherUser);
+                    middleDay, 1, "user" + i, otherUser);
             overlappingReservations.add(res);
         }
         
@@ -288,7 +290,7 @@ class ReservationServiceTest {
         
         when(carService.getCarByType(CarType.SEDAN)).thenReturn(Optional.of(sedanCar));
 
-        // Should fail because 1/11 is fully booked
+        // Should fail because Day 2 is fully booked
         assertThrows(IllegalStateException.class, () -> {
             reservationService.createReservation(
                     CarType.SEDAN, startDateTime, numberOfDays, testUser);
